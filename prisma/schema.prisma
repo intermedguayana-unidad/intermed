@@ -1,0 +1,346 @@
+// Esquema de base de datos de la clínica
+// Motor: PostgreSQL (recomendado: Neon o Supabase, ambos con plan gratuito)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  ADMIN       // Administrador general del sistema
+  MEDICO      // Puede llenar y ver historiales, emitir recetas
+  PERSONAL    // Recepción / administración: citas y pagos, NO historial clínico
+  PACIENTE    // Solo ve su propia información
+  ESTETICISTA // Solo llena y ve la historia estética (belleza, masajes) — no accede al historial médico
+}
+
+model Usuario {
+  id            String   @id @default(cuid())
+  nombre        String
+  email         String   @unique
+  passwordHash  String
+  rol           Rol
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now())
+
+  medico        Medico?
+  esteticista   Esteticista?
+  paciente      Paciente?
+  tokensRecuperacion TokenRecuperacion[]
+}
+
+// Token temporal para recuperar contraseña por correo (expira en 1 hora)
+model TokenRecuperacion {
+  id        String   @id @default(cuid())
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuarioId String
+  token     String   @unique
+  expira    DateTime
+  usado     Boolean  @default(false)
+  creadoEn  DateTime @default(now())
+}
+
+model Medico {
+  id            String   @id @default(cuid())
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id])
+  usuarioId     String   @unique
+  especialidad  String   // ej. "Acupuntura", "Homeopatía", "Medicina general"
+  cedula        String?  // Cédula profesional
+
+  entradas      EntradaHistorial[]
+  recetas       Receta[]
+  ordenesExamen OrdenExamen[]
+  informes      Informe[]
+  citas         Cita[]
+  postsBlog     BlogPost[]
+}
+
+// Personal de estética: masajes, faciales, tratamientos de belleza.
+// No tiene acceso al historial clínico médico — solo a la historia estética.
+model Esteticista {
+  id            String   @id @default(cuid())
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id])
+  usuarioId     String   @unique
+  especialidad  String   // ej. "Cosmetología", "Masoterapia", "Estética integral"
+
+  historias     HistoriaEstetica[]
+}
+
+model Paciente {
+  id              String   @id @default(cuid())
+  usuario         Usuario? @relation(fields: [usuarioId], references: [id])
+  usuarioId       String?  @unique // null si el paciente no tiene cuenta propia (registrado solo por el personal)
+
+  numeroHistoria  String   @unique // Número de historia clínica, se genera automáticamente (ej. HC-0001)
+
+  nombreCompleto  String
+  cedula          String?  @unique // Número de identificación (cédula)
+  ocupacion       String?
+  fechaNacimiento DateTime
+  genero          String?
+  telefono        String?
+  email           String?
+  direccion       String?
+
+  // Datos clínicos generales (parte fija del expediente)
+  tipoSangre        String?
+  alergias          String?  @db.Text
+  antecedentesPersonales String? @db.Text  // Antecedentes médicos personales, en texto libre
+  enfermedadesCronicas String? @db.Text     // Ej. "HTA, DM" — ver checkboxes rápidos en el formulario
+  antecedentesQuirurgicos String? @db.Text
+  habitosTabaquicos String? @db.Text        // Hábito tabáquico y otros hábitos relevantes (alcohol, etc.)
+  medicamentosActuales String? @db.Text
+  antecedentesFamiliares String? @db.Text
+  contactoEmergenciaNombre String?
+  contactoEmergenciaTelefono String?
+
+  creadoEn        DateTime @default(now())
+  actualizadoEn   DateTime @updatedAt
+
+  entradas        EntradaHistorial[]
+  recetas         Receta[]
+  ordenesExamen   OrdenExamen[]
+  informes        Informe[]
+  historiasEsteticas HistoriaEstetica[]
+  citas           Cita[]
+  pagos           Pago[]
+}
+
+// Cada consulta genera una entrada nueva en el historial (no se sobrescribe lo anterior)
+model EntradaHistorial {
+  id            String   @id @default(cuid())
+  paciente      Paciente @relation(fields: [pacienteId], references: [id])
+  pacienteId    String
+  medico        Medico   @relation(fields: [medicoId], references: [id])
+  medicoId      String
+
+  fecha         DateTime @default(now())
+  motivoConsulta String  @db.Text
+  sintomas      String?  @db.Text
+  diagnostico   String?  @db.Text
+  tratamiento   String?  @db.Text
+  observaciones String?  @db.Text
+  signosVitales Json?    // { presion, temperatura, pulso, peso, talla, ... }
+
+  creadoEn      DateTime @default(now())
+}
+
+model Receta {
+  id            String   @id @default(cuid())
+  paciente      Paciente @relation(fields: [pacienteId], references: [id])
+  pacienteId    String
+  medico        Medico   @relation(fields: [medicoId], references: [id])
+  medicoId      String
+
+  fecha         DateTime @default(now())
+  indicaciones  String   @db.Text
+  medicamentos  Json     // [{ nombre, dosis, frecuencia, duracion }]
+  notas         String?  @db.Text
+
+  creadoEn      DateTime @default(now())
+}
+
+// Orden de exámenes/estudios de laboratorio o imagen, documento imprimible separado de la receta
+model OrdenExamen {
+  id            String   @id @default(cuid())
+  paciente      Paciente @relation(fields: [pacienteId], references: [id])
+  pacienteId    String
+  medico        Medico   @relation(fields: [medicoId], references: [id])
+  medicoId      String
+
+  fecha         DateTime @default(now())
+  examenes      Json     // [{ nombre, indicaciones }]
+  diagnosticoPresuntivo String? @db.Text
+  notas         String?  @db.Text
+
+  creadoEn      DateTime @default(now())
+}
+
+// Informe médico: documento narrativo que el médico redacta para el paciente
+// (resumen de su condición, recomendaciones) — separado del historial interno de consultas
+model Informe {
+  id            String   @id @default(cuid())
+  paciente      Paciente @relation(fields: [pacienteId], references: [id])
+  pacienteId    String
+  medico        Medico   @relation(fields: [medicoId], references: [id])
+  medicoId      String
+
+  fecha         DateTime @default(now())
+  titulo        String
+  contenido     String   @db.Text
+  diagnostico   String?  @db.Text
+  planTerapeutico String? @db.Text  // Plan terapéutico y conducta
+  medicamentos  String?  @db.Text
+  duracionTratamiento String?
+  indicacionesAdministracion String? @db.Text
+  recomendaciones String? @db.Text
+
+  creadoEn      DateTime @default(now())
+}
+
+enum EstadoCita {
+  PENDIENTE
+  CONFIRMADA
+  CANCELADA
+  COMPLETADA
+}
+
+model Cita {
+  id          String     @id @default(cuid())
+  paciente    Paciente   @relation(fields: [pacienteId], references: [id])
+  pacienteId  String
+  medico      Medico     @relation(fields: [medicoId], references: [id])
+  medicoId    String
+
+  fechaHora   DateTime
+  motivo      String?
+  estado      EstadoCita @default(PENDIENTE)
+  notas       String?
+
+  creadoEn    DateTime   @default(now())
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+  PAGO_MOVIL
+  CASHEA
+  OTRO
+}
+
+enum EstadoFactura {
+  PENDIENTE   // Emitida, sin ningún abono todavía
+  PARCIAL     // Tiene abonos pero no cubre el total
+  PAGADA      // Cobrada por completo
+  ANULADA     // Cancelada / error
+}
+
+model Pago {
+  id             String         @id @default(cuid())
+  paciente       Paciente       @relation(fields: [pacienteId], references: [id])
+  pacienteId     String
+
+  numeroFactura  String         @unique
+  estado         EstadoFactura  @default(PAGADA)
+
+  lineas         Json           // [{ descripcion, cantidad, precioUnit }]
+  subtotal       Decimal        @db.Decimal(10, 2)
+  descuento      Decimal        @default(0) @db.Decimal(10, 2)
+  iva            Decimal        @default(0) @db.Decimal(10, 2) // porcentaje, ej. 16
+  ivaMonro       Decimal        @default(0) @db.Decimal(10, 2) // monto calculado de IVA
+  total          Decimal        @db.Decimal(10, 2)
+
+  // Fecha en la que se planea recordar el cobro si sigue con saldo pendiente
+  fechaRecordatorio DateTime?
+
+  abonos         Abono[]
+
+  // Mantenemos monto y concepto por compatibilidad con datos previos
+  monto          Decimal        @db.Decimal(10, 2)
+  concepto       String
+
+  metodo         MetodoPago
+  fecha          DateTime       @default(now())
+  notas          String?
+  tasaCambio     Decimal?       @db.Decimal(10, 4) // Bs por 1 USD, guardada al momento del pago
+}
+
+// Cada abono es un pago parcial que se va aplicando contra una factura
+model Abono {
+  id        String     @id @default(cuid())
+  pago      Pago       @relation(fields: [pagoId], references: [id])
+  pagoId    String
+  monto     Decimal    @db.Decimal(10, 2)
+  metodo    MetodoPago
+  fecha     DateTime   @default(now())
+  notas     String?
+}
+
+// Artículo de blog informativo — lo escribe un médico, visible públicamente
+model BlogPost {
+  id            String   @id @default(cuid())
+  autor         Medico   @relation(fields: [autorId], references: [id])
+  autorId       String
+
+  titulo        String
+  slug          String   @unique
+  resumen       String?  @db.Text
+  contenido     String   @db.Text // texto enriquecido en Markdown simple
+
+  imagenPortada String?  // URL de la imagen principal
+  imagenes      Json?    // [{ url, descripcion }] — imágenes referenciales dentro del post
+  videoUrl      String?  // URL de YouTube/Vimeo para incrustar
+
+  publicado     Boolean  @default(true)
+  fecha         DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+enum EstadoSolicitud {
+  NUEVA
+  CONTACTADA
+  AGENDADA
+  DESCARTADA
+}
+
+// Solicitud de cita desde la landing page pública (ej. desde el link de Instagram)
+// No requiere cuenta — el personal la revisa y contacta al interesado
+model SolicitudCita {
+  id             String          @id @default(cuid())
+  nombre         String
+  telefono       String
+  email          String?
+  motivo         String?         @db.Text
+  fechaPreferida DateTime?
+  estado         EstadoSolicitud @default(NUEVA)
+  notas          String?         @db.Text
+  origen         String?         // ej. "instagram", "web", "facebook"
+  creadoEn       DateTime        @default(now())
+}
+
+enum TipoTratamientoEstetico {
+  LIMPIEZA_FACIAL
+  MASAJE_RELAJANTE
+  MASAJE_DESCONTRACTURANTE
+  MASAJE_CORPORAL
+  TRATAMIENTO_CORPORAL
+  OTRO
+}
+
+// Ficha de historia estética — separada del historial médico.
+// La llena el/la esteticista para tratamientos de belleza, faciales y masajes.
+model HistoriaEstetica {
+  id             String                  @id @default(cuid())
+  paciente       Paciente                @relation(fields: [pacienteId], references: [id])
+  pacienteId     String
+  esteticista    Esteticista             @relation(fields: [esteticistaId], references: [id])
+  esteticistaId  String
+
+  fecha          DateTime                @default(now())
+  tipoTratamiento TipoTratamientoEstetico
+  otroTratamiento String?                // si tipoTratamiento = OTRO
+
+  // Anamnesis estética (se pide una vez, pero se puede actualizar en cada ficha)
+  tipoPiel          String?              // ej. "Grasa", "Seca", "Mixta", "Sensible"
+  alergiasProductos String?              @db.Text
+  contraindicaciones String?             @db.Text // ej. embarazo, lesiones activas, tratamientos dermatológicos recientes
+  tratamientosPrevios String?            @db.Text
+
+  // Detalle de la sesión
+  zonaTratada      String?
+  productosUtilizados String?            @db.Text
+  tecnicaAplicada  String?               @db.Text
+  observaciones    String?               @db.Text
+
+  // Lo que se imprime y se entrega al paciente
+  recomendacionesPostTratamiento String   @db.Text
+
+  creadoEn       DateTime                @default(now())
+}
+
+
