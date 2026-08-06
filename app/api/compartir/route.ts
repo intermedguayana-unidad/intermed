@@ -6,6 +6,8 @@ import { enviarCorreo, correoDocumento, APP_URL } from "@/lib/correo";
 
 // POST /api/compartir — envía un documento por correo al paciente
 // body: { tipo: "receta"|"informe"|"factura"|"orden", id: string }
+export const dynamic = "force-dynamic";
+
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);

@@ -14,6 +14,8 @@ function slugify(texto: string) {
 }
 
 // GET /api/blog — lista pública de posts publicados (o todos, si eres médico/admin)
+export const dynamic = "force-dynamic";
+
 export async function GET(req: Request) {
   try {
     const session = await getServerSession(authOptions);

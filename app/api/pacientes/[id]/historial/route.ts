@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 
 // POST /api/pacientes/:id/historial — el médico agrega una entrada de consulta
 // Nunca se sobrescribe una entrada anterior: cada consulta queda como registro permanente.
+export const dynamic = "force-dynamic";
+
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "No autorizado" }, { status: 401 });

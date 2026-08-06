@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 // El paciente solo puede ver: sus informes (redactados para él) y sus recetas.
 // NUNCA el historial clínico interno (diagnósticos, tratamientos por consulta) —
 // eso es de uso exclusivo del personal médico.
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);

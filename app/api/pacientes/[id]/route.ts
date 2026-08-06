@@ -11,6 +11,8 @@ async function puedeVerPaciente(session: any, pacienteId: string) {
 }
 
 // GET /api/pacientes/:id — expediente completo con historial, recetas y citas
+export const dynamic = "force-dynamic";
+
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await getServerSession(authOptions);

@@ -18,21 +18,31 @@ export default function LoginPage() {
     setError("");
     setCargando(true);
 
-    const res = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
+    try {
+      const res = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
 
-    setCargando(false);
+      if (res?.error) {
+        setError("Correo o contraseña incorrectos.");
+        return;
+      }
 
-    if (res?.error) {
-      setError("Correo o contraseña incorrectos.");
-      return;
+      if (!res?.ok) {
+        setError("No se pudo iniciar sesión. Intenta de nuevo en unos segundos.");
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch (err: any) {
+      console.error("Error al iniciar sesión:", err);
+      setError("No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.");
+    } finally {
+      setCargando(false);
     }
-
-    router.push("/dashboard");
-    router.refresh();
   }
 
   return (
