@@ -25,6 +25,12 @@ export default function NavBar() {
           {(rol === "PERSONAL" || rol === "ADMIN") && (
             <Link href="/pagos" className="hover:text-primary">Pagos</Link>
           )}
+          {(rol === "PERSONAL" || rol === "ADMIN") && (
+            <Link href="/reportes" className="hover:text-primary">Reportes</Link>
+          )}
+          {(rol === "PERSONAL" || rol === "ADMIN" || rol === "MEDICO" || rol === "ESTETICISTA") && (
+            <Link href="/inventario" className="hover:text-primary">Inventario</Link>
+          )}
           {(rol === "MEDICO" || rol === "ADMIN") && (
             <Link href="/blog" className="hover:text-primary">Blog</Link>
           )}

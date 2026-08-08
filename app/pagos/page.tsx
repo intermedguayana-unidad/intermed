@@ -6,7 +6,7 @@ import NavBar from "@/components/NavBar";
 import { leerError } from "@/lib/fetchHelpers";
 import CompartirDocumento from "@/components/CompartirDocumento";
 
-type Linea = { descripcion: string; cantidad: number; precioUnit: number };
+type Linea = { descripcion: string; cantidad: number; precioUnit: number; productoId?: string };
 type Abono = { id: string; monto: string; metodo: string; fecha: string; notas: string | null };
 type Pago = {
   id: string; numeroFactura: string; estado: string;
@@ -15,6 +15,7 @@ type Pago = {
   monto: string; concepto: string; metodo: string; fecha: string; notas: string | null;
   fechaRecordatorio: string | null;
   abonos: Abono[];
+  medico: { usuario: { nombre: string } } | null;
   paciente: { nombreCompleto: string; email: string | null; telefono: string | null };
 };
 type PacienteOpt = { id: string; nombreCompleto: string; email?: string; telefono?: string };
@@ -164,7 +165,7 @@ export default function PagosPage() {
                         )}
                       </div>
                       <p className="font-medium truncate">{p.paciente.nombreCompleto}</p>
-                      <p className="text-inkmuted text-xs">{p.concepto}</p>
+                      <p className="text-inkmuted text-xs">{p.concepto}{p.medico ? ` · Dr(a). ${p.medico.usuario.nombre}` : ""}</p>
                       <p className="text-inkmuted text-xs">{new Date(p.fecha).toLocaleDateString("es-MX", { dateStyle: "medium" })} · {METODO_LABEL[p.metodo]}</p>
                     </div>
                     <div className="text-right shrink-0">
@@ -288,6 +289,9 @@ function NuevaFacturaForm({ onCreado }: { onCreado: () => void }) {
   const [pacientesOpts, setPacientesOpts] = useState<PacienteOpt[]>([]);
   const [buscaPaciente, setBuscaPaciente] = useState("");
   const [pacienteId, setPacienteId] = useState("");
+  const [medicos, setMedicos] = useState<{ id: string; nombre: string; especialidad: string }[]>([]);
+  const [medicoId, setMedicoId] = useState("");
+  const [productos, setProductos] = useState<{ id: string; nombre: string; precio: string }[]>([]);
   const [lineas, setLineas] = useState<Linea[]>([{ descripcion: "", cantidad: 1, precioUnit: 0 }]);
   const [descuento, setDescuento] = useState(0);
   const [iva, setIva] = useState(0);
@@ -308,6 +312,8 @@ function NuevaFacturaForm({ onCreado }: { onCreado: () => void }) {
         if (d.tasa) { setTasaCambio(d.tasa); setTasaFuente(d.fuente || "BCV"); }
       })
       .catch(() => {});
+    fetch("/api/medicos").then((r) => r.json()).then(setMedicos).catch(() => {});
+    fetch("/api/productos").then((r) => r.json()).then(setProductos).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -319,7 +325,17 @@ function NuevaFacturaForm({ onCreado }: { onCreado: () => void }) {
   }, [buscaPaciente]);
 
   function actualizarLinea(i: number, campo: keyof Linea, valor: string | number) {
-    setLineas((ls) => ls.map((l, idx) => idx === i ? { ...l, [campo]: campo === "descripcion" ? valor : Number(valor) } : l));
+    setLineas((ls) => ls.map((l, idx) => idx === i ? { ...l, [campo]: campo === "descripcion" || campo === "productoId" ? valor : Number(valor) } : l));
+  }
+
+  function elegirProducto(i: number, productoId: string) {
+    const prod = productos.find((p) => p.id === productoId);
+    setLineas((ls) => ls.map((l, idx) => idx === i ? {
+      ...l,
+      productoId: productoId || undefined,
+      descripcion: prod ? prod.nombre : l.descripcion,
+      precioUnit: prod ? parseFloat(prod.precio) : l.precioUnit,
+    } : l));
   }
 
   const subtotal = lineas.reduce((acc, l) => acc + l.cantidad * l.precioUnit, 0);
@@ -344,7 +360,7 @@ function NuevaFacturaForm({ onCreado }: { onCreado: () => void }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        pacienteId, lineas: lineasValidas, descuento, iva, metodo,
+        pacienteId, medicoId: medicoId || null, lineas: lineasValidas, descuento, iva, metodo,
         abonoInicial: abonoAEnviar,
         fechaRecordatorio: tipoPago !== "completo" ? (fechaRecordatorio || null) : null,
         notas, tasaCambio,
@@ -374,23 +390,38 @@ function NuevaFacturaForm({ onCreado }: { onCreado: () => void }) {
       </div>
 
       <div>
+        <label className="block text-sm font-medium mb-1">Médico que atendió (opcional)</label>
+        <select className="input-field w-full px-3 py-2" value={medicoId} onChange={(e) => setMedicoId(e.target.value)}>
+          <option value="">Sin especificar</option>
+          {medicos.map((m) => <option key={m.id} value={m.id}>{m.nombre} — {m.especialidad}</option>)}
+        </select>
+        <p className="text-inkmuted text-xs mt-1">Para poder ver después cuánto se facturó con cada médico en el reporte.</p>
+      </div>
+
+      <div>
         <label className="block text-sm font-medium mb-2">Detalle de servicios / productos</label>
         <div className="space-y-2">
           <div className="grid grid-cols-12 gap-2 text-xs text-inkmuted px-1">
-            <span className="col-span-6">Descripción</span>
+            <span className="col-span-3">Producto</span>
+            <span className="col-span-3">Descripción</span>
             <span className="col-span-2 text-right">Cant.</span>
             <span className="col-span-2 text-right">P. Unit.</span>
             <span className="col-span-2 text-right">Subtotal</span>
           </div>
           {lineas.map((l, i) => (
             <div key={i} className="grid grid-cols-12 gap-2 items-center">
-              <input className="input-field px-2 py-1.5 text-sm col-span-6" placeholder="Consulta, terapia..." value={l.descripcion} onChange={(e) => actualizarLinea(i, "descripcion", e.target.value)} />
+              <select className="input-field px-1 py-1.5 text-xs col-span-3" value={l.productoId || ""} onChange={(e) => elegirProducto(i, e.target.value)}>
+                <option value="">Manual</option>
+                {productos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              </select>
+              <input className="input-field px-2 py-1.5 text-sm col-span-3" placeholder="Consulta, terapia..." value={l.descripcion} onChange={(e) => actualizarLinea(i, "descripcion", e.target.value)} />
               <input type="number" min="1" className="input-field px-2 py-1.5 text-sm col-span-2 text-right" value={l.cantidad} onChange={(e) => actualizarLinea(i, "cantidad", e.target.value)} />
               <input type="number" min="0" step="0.01" className="input-field px-2 py-1.5 text-sm col-span-2 text-right" value={l.precioUnit || ""} onChange={(e) => actualizarLinea(i, "precioUnit", e.target.value)} />
               <span className="col-span-2 text-right text-sm font-mono pr-1">${(l.cantidad * l.precioUnit).toFixed(2)}</span>
             </div>
           ))}
         </div>
+        <p className="text-inkmuted text-xs mt-1">Elige un producto del inventario para que descuente stock automático, o déjalo en "Manual" para un concepto libre.</p>
         <button type="button" onClick={() => setLineas((ls) => [...ls, { descripcion: "", cantidad: 1, precioUnit: 0 }])} className="btn-secondary px-3 py-1 text-xs mt-2">+ Agregar línea</button>
       </div>
 

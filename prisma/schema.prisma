@@ -57,6 +57,7 @@ model Medico {
   informes      Informe[]
   citas         Cita[]
   postsBlog     BlogPost[]
+  facturas      Pago[]
 }
 
 // Personal de estética: masajes, faciales, tratamientos de belleza.
@@ -248,6 +249,12 @@ model Pago {
   fecha          DateTime       @default(now())
   notas          String?
   tasaCambio     Decimal?       @db.Decimal(10, 4) // Bs por 1 USD, guardada al momento del pago
+
+  // Médico que atendió al paciente en esta consulta/tratamiento facturado (opcional)
+  medico         Medico?        @relation(fields: [medicoId], references: [id])
+  medicoId       String?
+
+  movimientosStock MovimientoStock[]
 }
 
 // Cada abono es un pago parcial que se va aplicando contra una factura
@@ -342,5 +349,58 @@ model HistoriaEstetica {
 
   creadoEn       DateTime                @default(now())
 }
+
+enum CategoriaProducto {
+  FARMACIA            // medicamentos / productos de venta directa
+  INSUMO_ENDOVENOSO   // sueros, ampollas de tratamiento IV
+  DESCARTABLE         // agujas, jeringas, guantes, algodón, etc.
+  ESTETICA            // productos usados en tratamientos de belleza
+  OTRO
+}
+
+// Catálogo de productos con precio fijo — se puede vincular directamente
+// en las líneas de una factura, y descuenta del inventario automáticamente.
+model Producto {
+  id            String            @id @default(cuid())
+  nombre        String
+  categoria     CategoriaProducto
+  precio        Decimal           @db.Decimal(10, 2) // precio de venta al paciente (si aplica)
+  unidad        String            @default("unidad")  // ej. "unidad", "caja", "ampolla", "ml"
+  stockActual   Int               @default(0)
+  stockMinimo   Int               @default(5)          // debajo de esto se muestra alerta
+  activo        Boolean           @default(true)
+  notas         String?
+
+  movimientos   MovimientoStock[]
+
+  creadoEn      DateTime          @default(now())
+  actualizadoEn DateTime          @updatedAt
+}
+
+enum TipoMovimientoStock {
+  ENTRADA  // compra / reposición
+  SALIDA   // uso en tratamiento o venta
+  AJUSTE   // corrección de inventario (conteo físico, merma, etc.)
+}
+
+// Cada movimiento queda registrado — nunca se sobrescribe el historial,
+// así siempre se puede reconstruir por qué el stock quedó en X número.
+model MovimientoStock {
+  id          String              @id @default(cuid())
+  producto    Producto            @relation(fields: [productoId], references: [id])
+  productoId  String
+
+  tipo        TipoMovimientoStock
+  cantidad    Int                 // siempre positivo; el signo lo determina "tipo"
+  motivo      String?
+
+  // Si el movimiento fue por uso/venta en una factura específica
+  pago        Pago?               @relation(fields: [pagoId], references: [id])
+  pagoId      String?
+
+  registradoPor String?           // nombre de quien hizo el movimiento, para trazabilidad simple
+  fecha       DateTime            @default(now())
+}
+
 
 

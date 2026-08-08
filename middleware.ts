@@ -33,6 +33,8 @@ export const config = {
     "/pacientes/:path*",
     "/citas/:path*",
     "/pagos/:path*",
+    "/inventario/:path*",
+    "/reportes/:path*",
     "/recetas/:path*",
     "/ordenes-examen/:path*",
     "/informes/:path*",

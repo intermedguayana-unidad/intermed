@@ -30,6 +30,7 @@ export async function GET(req: Request) {
       include: {
         paciente: { select: { nombreCompleto: true, cedula: true, email: true, telefono: true } },
         abonos: { orderBy: { fecha: "desc" } },
+        medico: { include: { usuario: { select: { nombre: true } } } },
       },
     });
 
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
     if (!["PERSONAL", "ADMIN"].includes(rol)) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
 
     const body = await req.json();
-    const { pacienteId, lineas, descuento = 0, iva = 0, metodo, abonoInicial = 0, fechaRecordatorio, notas, tasaCambio } = body;
+    const { pacienteId, medicoId, lineas, descuento = 0, iva = 0, metodo, abonoInicial = 0, fechaRecordatorio, notas, tasaCambio } = body;
 
     if (!pacienteId || !lineas?.length || !metodo) {
       return NextResponse.json({ error: "Paciente, líneas de factura y método son obligatorios" }, { status: 400 });
@@ -62,6 +63,17 @@ export async function POST(req: Request) {
     const concepto = lineas.map((l: any) => l.descripcion).join(", ");
     const abonoInicialNum = Math.max(0, Number(abonoInicial) || 0);
 
+    // Antes de facturar, valida que haya stock suficiente para las líneas con producto vinculado
+    for (const l of lineas) {
+      if (l.productoId) {
+        const producto = await prisma.producto.findUnique({ where: { id: l.productoId } });
+        if (!producto) return NextResponse.json({ error: `Producto no encontrado: ${l.descripcion}` }, { status: 400 });
+        if (producto.stockActual < l.cantidad) {
+          return NextResponse.json({ error: `Stock insuficiente de "${producto.nombre}". Disponible: ${producto.stockActual}` }, { status: 400 });
+        }
+      }
+    }
+
     // Estado inicial según cuánto se abonó de una vez
     let estado: "PENDIENTE" | "PARCIAL" | "PAGADA" = "PENDIENTE";
     if (abonoInicialNum >= total - 0.01) estado = "PAGADA";
@@ -73,7 +85,7 @@ export async function POST(req: Request) {
 
     const pago = await prisma.pago.create({
       data: {
-        numeroFactura, pacienteId, lineas, estado,
+        numeroFactura, pacienteId, medicoId: medicoId || null, lineas, estado,
         subtotal, descuento: descuentoNum, iva: ivaNum, ivaMonro, total,
         monto: total, concepto, metodo, notas: notas || null,
         tasaCambio: tasaCambio ? Number(tasaCambio) : null,
@@ -83,8 +95,34 @@ export async function POST(req: Request) {
       include: {
         paciente: { select: { nombreCompleto: true, cedula: true, email: true, telefono: true } },
         abonos: true,
+        medico: { include: { usuario: { select: { nombre: true } } } },
       },
     });
+
+    // Descuenta el stock de cada línea vinculada a un producto, y deja registro del movimiento
+    for (const l of lineas) {
+      if (l.productoId) {
+        const producto = await prisma.producto.findUnique({ where: { id: l.productoId } });
+        if (producto) {
+          await prisma.$transaction([
+            prisma.movimientoStock.create({
+              data: {
+                productoId: l.productoId,
+                tipo: "SALIDA",
+                cantidad: l.cantidad,
+                motivo: `Usado en factura ${numeroFactura}`,
+                pagoId: pago.id,
+                registradoPor: (session.user as any).name || null,
+              },
+            }),
+            prisma.producto.update({
+              where: { id: l.productoId },
+              data: { stockActual: producto.stockActual - l.cantidad },
+            }),
+          ]);
+        }
+      }
+    }
 
     return NextResponse.json(pago, { status: 201 });
   } catch (err: any) {

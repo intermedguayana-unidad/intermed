@@ -11,6 +11,8 @@ export default async function Dashboard() {
     { href: "/pacientes", titulo: "Pacientes", desc: "Expedientes e historial médico", roles: ["MEDICO", "PERSONAL", "ADMIN", "ESTETICISTA"] },
     { href: "/citas", titulo: "Citas", desc: "Agenda de la clínica", roles: ["MEDICO", "PERSONAL", "ADMIN"] },
     { href: "/pagos", titulo: "Pagos", desc: "Registro de cobros", roles: ["PERSONAL", "ADMIN"] },
+    { href: "/reportes", titulo: "Reportes", desc: "Ingresos por médico", roles: ["PERSONAL", "ADMIN"] },
+    { href: "/inventario", titulo: "Inventario", desc: "Stock de productos e insumos", roles: ["PERSONAL", "ADMIN", "MEDICO", "ESTETICISTA"] },
     { href: "/mi-expediente", titulo: "Mi expediente", desc: "Tu historial médico", roles: ["PACIENTE"] },
     { href: "/mis-citas", titulo: "Mis citas", desc: "Agenda y solicita citas", roles: ["PACIENTE"] },
   ].filter((a) => a.roles.includes(rol));
