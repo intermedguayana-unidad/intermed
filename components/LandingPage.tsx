@@ -13,6 +13,24 @@ const TESTIMONIOS: { texto: string; autor: string }[] = [
 
 const TELEFONO = "584249307158"; // formato internacional sin "+", para el botón de llamar/WhatsApp
 
+const TERAPIAS_MEDICAS = [
+  { t: "Sueros multinutrientes", d: "Vitaminas y minerales por vía intravenosa para reforzar el estado nutricional." },
+  { t: "Sueros de oligoelementos", d: "Aporte de minerales traza según necesidad evaluada por el médico." },
+  { t: "Megadosis de vitamina C", d: "Concentraciones elevadas de vitamina C, con valoración médica previa obligatoria." },
+  { t: "Terapias neurales", d: "Microinyecciones dirigidas al sistema nervioso autónomo." },
+  { t: "Plasma Rico en Plaquetas (PRP)", d: "Medicina regenerativa a partir de tu propia sangre." },
+  { t: "Terapia de quelación", d: "Tratamiento para metales pesados; otros usos son de carácter investigativo." },
+  { t: "Desintoxicación", d: "Acompañamiento a los procesos naturales de eliminación del cuerpo." },
+  { t: "Cóctel para manejo del dolor", d: "Combinación intravenosa definida por el médico según tu caso." },
+];
+
+const TRATAMIENTOS_ESTETICOS = [
+  { t: "Limpieza facial", d: "Piel más luminosa, libre de impurezas." },
+  { t: "Masaje relajante", d: "Para liberar el estrés acumulado." },
+  { t: "Masaje descontracturante", d: "Alivia tensión y contracturas musculares." },
+  { t: "Tratamientos corporales", d: "Cuidado integral para tu piel y tu cuerpo." },
+];
+
 type Post = {
   slug: string;
   titulo: string;
@@ -26,8 +44,15 @@ export default function LandingPage() {
   const [posts, setPosts] = useState<Post[]>([]);
 
   useEffect(() => {
-    fetch("/api/blog").then((r) => r.ok && r.json()).then((data) => data && setPosts(data.slice(0, 3)));
+    fetch("/api/blog").then((r) => r.ok && r.json()).then((data) => data && setPosts(data));
   }, []);
+
+  // Busca si existe un artículo del blog cuyo título coincida con la terapia,
+  // para enlazar "Leer más" directo a ese artículo en vez de a la lista general.
+  function buscarArticulo(nombreTerapia: string) {
+    const post = posts.find((p) => p.titulo.toLowerCase().includes(nombreTerapia.toLowerCase().split(" (")[0]));
+    return post ? `/blog/${post.slug}` : "/blog";
+  }
 
   return (
     <div className="bg-bg">
@@ -36,6 +61,7 @@ export default function LandingPage() {
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <Image src="/logo.png" alt="Intermed Guayana" width={160} height={45} className="h-9 sm:h-10 w-auto" priority />
           <nav className="flex items-center gap-3 sm:gap-5 text-sm">
+            <a href="#terapias" className="hidden sm:inline hover:text-primary">Terapias</a>
             <Link href="/blog" className="hidden sm:inline hover:text-primary">Blog</Link>
             <a href={`tel:+${TELEFONO}`} className="hidden sm:inline hover:text-primary">0424-9307158</a>
             <a href="#solicitar-cita" className="btn-primary px-4 py-1.5 text-sm">Agendar</a>
@@ -43,38 +69,66 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero — una sola promesa clara */}
+      {/* Hero — enfoque profesional, sin mención de precio */}
       <section className="max-w-4xl mx-auto px-4 pt-14 pb-10 sm:pt-20 sm:pb-14 text-center">
         <p className="text-xs font-medium tracking-wide uppercase mb-3" style={{ color: "var(--accent)" }}>
-          Medicina alternativa · Puerto Ordaz
+          Medicina alternativa e integrativa · Puerto Ordaz
         </p>
         <h1 className="font-display text-3xl sm:text-5xl leading-tight mb-5" style={{ color: "var(--primary)" }}>
-          Tratamos el dolor que otros ya te dijeron<br className="hidden sm:block" /> que no tiene solución
+          Medicina complementaria, con el rigor de una clínica tradicional
         </h1>
         <p className="text-inkmuted text-base sm:text-lg max-w-xl mx-auto mb-8">
-          Evaluación médica personalizada + terapias naturales, con el mismo seguimiento y
-          expediente clínico de una clínica tradicional.
+          Evaluación médica previa, historial clínico digital y seguimiento personalizado en cada
+          terapia — para que cada tratamiento responda a tu caso, no a una fórmula genérica.
         </p>
-        <div className="flex flex-wrap justify-center gap-3 mb-4">
+        <div className="flex flex-wrap justify-center gap-3">
           <a href="#solicitar-cita" className="btn-primary px-7 py-3 text-sm font-medium">Agenda tu evaluación</a>
           <a href={`tel:+${TELEFONO}`} className="btn-secondary px-7 py-3 text-sm font-medium">📞 Llamar ahora</a>
         </div>
-        <p className="text-inkmuted text-xs">Consulta de evaluación desde <strong className="text-ink">$20</strong> · Respuesta el mismo día</p>
       </section>
 
       {/* Beneficios */}
       <section className="max-w-5xl mx-auto px-4 py-10">
         <div className="grid sm:grid-cols-3 gap-5">
           {[
-            { t: "Evaluación real, no genérica", d: "Tu médico revisa tu caso a fondo antes de definir el tratamiento — nada de recetas iguales para todos." },
-            { t: "Terapias naturales con respaldo", d: "Acupuntura, homeopatía y medicina integral, con historial clínico digital como en cualquier clínica seria." },
-            { t: "Todo en un solo lugar", d: "Recetas, órdenes de examen e informes — te los enviamos directo a tu WhatsApp o correo." },
+            { t: "Evaluación médica previa", d: "Ninguna terapia se aplica sin que el médico determine antes si es apta para ti, y en qué dosis." },
+            { t: "Historial clínico digital", d: "Expediente, recetas e informes documentados como en cualquier clínica seria — nada de memoria ni papeles sueltos." },
+            { t: "Comunicación directa", d: "Recetas, órdenes de examen e informes, enviados directo a tu WhatsApp o correo." },
           ].map((s) => (
             <div key={s.t} className="card p-6">
               <h3 className="font-display text-lg mb-2" style={{ color: "var(--primary)" }}>{s.t}</h3>
               <p className="text-inkmuted text-sm">{s.d}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Terapias médicas */}
+      <section id="terapias" className="max-w-5xl mx-auto px-4 py-12">
+        <h2 className="font-display text-2xl text-center mb-2" style={{ color: "var(--primary)" }}>
+          Nuestras terapias médicas
+        </h2>
+        <p className="text-inkmuted text-sm text-center mb-8 max-w-2xl mx-auto">
+          Terapias intravenosas y de medicina complementaria, aplicadas siempre bajo evaluación
+          médica individual.
+        </p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          {TERAPIAS_MEDICAS.map((s) => (
+            <div key={s.t} className="card p-5">
+              <h3 className="font-medium text-sm mb-1.5" style={{ color: "var(--primary)" }}>{s.t}</h3>
+              <p className="text-inkmuted text-xs mb-3">{s.d}</p>
+              <Link href={buscarArticulo(s.t)} className="text-xs font-medium" style={{ color: "var(--accent)" }}>
+                Leer más →
+              </Link>
+            </div>
+          ))}
+        </div>
+        <div className="card p-4 text-center" style={{ background: "rgba(11,40,68,.03)" }}>
+          <p className="text-inkmuted text-xs max-w-2xl mx-auto">
+            Previo a la aplicación de cualquier suero o terapia, el paciente debe ser evaluado por el
+            médico tratante, quien determinará si puede recibir el tratamiento, la dosis y el tipo de
+            terapia más adecuados para su caso.
+          </p>
         </div>
       </section>
 
@@ -88,12 +142,7 @@ export default function LandingPage() {
           personalizadas después de cada sesión.
         </p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { t: "Limpieza facial", d: "Piel más luminosa, libre de impurezas." },
-            { t: "Masaje relajante", d: "Para liberar el estrés acumulado." },
-            { t: "Masaje descontracturante", d: "Alivia tensión y contracturas musculares." },
-            { t: "Tratamientos corporales", d: "Cuidado integral para tu piel y tu cuerpo." },
-          ].map((s) => (
+          {TRATAMIENTOS_ESTETICOS.map((s) => (
             <div key={s.t} className="card p-5 text-center">
               <h3 className="font-medium text-sm mb-1" style={{ color: "var(--primary)" }}>{s.t}</h3>
               <p className="text-inkmuted text-xs">{s.d}</p>
@@ -130,7 +179,7 @@ export default function LandingPage() {
             <Link href="/blog" className="text-sm text-primary">Ver todos →</Link>
           </div>
           <div className="grid sm:grid-cols-3 gap-5">
-            {posts.map((p) => (
+            {posts.slice(0, 3).map((p) => (
               <Link key={p.slug} href={`/blog/${p.slug}`} className="card overflow-hidden block hover:border-primary transition-colors">
                 {p.imagenPortada && (
                   <img src={p.imagenPortada} alt={p.titulo} className="w-full h-36 object-cover" />
@@ -149,9 +198,9 @@ export default function LandingPage() {
       {/* CTA final antes del formulario */}
       <section className="px-4">
         <div className="max-w-5xl mx-auto rounded-2xl px-6 py-10 text-center" style={{ background: "var(--primary)" }}>
-          <h2 className="font-display text-2xl sm:text-3xl text-white mb-3">¿Listo para sentirte mejor?</h2>
+          <h2 className="font-display text-2xl sm:text-3xl text-white mb-3">¿Listo para tu evaluación?</h2>
           <p className="text-white/80 text-sm mb-6 max-w-md mx-auto">
-            Agenda tu evaluación hoy y descubre un plan de tratamiento hecho para tu caso, no uno genérico.
+            Agenda tu cita y el médico define contigo el plan de tratamiento más adecuado para tu caso.
           </p>
           <a href="#solicitar-cita" className="inline-block px-7 py-3 rounded-lg text-sm font-medium" style={{ background: "var(--accent)", color: "white" }}>
             Solicitar mi cita

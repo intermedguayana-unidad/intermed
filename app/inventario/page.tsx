@@ -6,6 +6,7 @@ import { leerError } from "@/lib/fetchHelpers";
 
 type Producto = {
   id: string; nombre: string; categoria: string; precio: string;
+  precioMayor: string | null; cantidadMinimaMayor: number;
   unidad: string; stockActual: number; stockMinimo: number; activo: boolean;
 };
 
@@ -76,7 +77,10 @@ export default function InventarioPage() {
             <li key={p.id} className="px-4 py-3 flex items-center justify-between">
               <div>
                 <p className="font-medium">{p.nombre} {!p.activo && <span className="badge bg-error/20 text-error ml-1">inactivo</span>}</p>
-                <p className="text-inkmuted text-sm">{CATEGORIA_LABEL[p.categoria]} · ${parseFloat(p.precio).toFixed(2)} / {p.unidad}</p>
+                <p className="text-inkmuted text-sm">
+                  {CATEGORIA_LABEL[p.categoria]} · Detal ${parseFloat(p.precio).toFixed(2)} / {p.unidad}
+                  {p.precioMayor && <> · Mayor ${parseFloat(p.precioMayor).toFixed(2)} (desde {p.cantidadMinimaMayor})</>}
+                </p>
               </div>
               <div className="flex items-center gap-3">
                 <span className={`font-mono text-sm ${p.stockActual <= p.stockMinimo ? "text-error font-semibold" : ""}`}>
@@ -93,7 +97,7 @@ export default function InventarioPage() {
 }
 
 function NuevoProductoForm({ onCreado }: { onCreado: () => void }) {
-  const [form, setForm] = useState({ nombre: "", categoria: "FARMACIA", precio: "", unidad: "unidad", stockActual: "", stockMinimo: "5", notas: "" });
+  const [form, setForm] = useState({ nombre: "", categoria: "FARMACIA", precio: "", precioMayor: "", cantidadMinimaMayor: "12", unidad: "unidad", stockActual: "", stockMinimo: "5", notas: "" });
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -105,7 +109,14 @@ function NuevoProductoForm({ onCreado }: { onCreado: () => void }) {
     const res = await fetch("/api/productos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, precio: parseFloat(form.precio), stockActual: form.stockActual ? parseInt(form.stockActual) : 0, stockMinimo: parseInt(form.stockMinimo) }),
+      body: JSON.stringify({
+        ...form,
+        precio: parseFloat(form.precio),
+        precioMayor: form.precioMayor ? parseFloat(form.precioMayor) : null,
+        cantidadMinimaMayor: parseInt(form.cantidadMinimaMayor) || 12,
+        stockActual: form.stockActual ? parseInt(form.stockActual) : 0,
+        stockMinimo: parseInt(form.stockMinimo),
+      }),
     });
     setEnviando(false);
     if (!res.ok) { setError(await leerError(res, "Error al guardar")); return; }
@@ -130,8 +141,16 @@ function NuevoProductoForm({ onCreado }: { onCreado: () => void }) {
           <input className="input-field w-full px-3 py-2" placeholder="unidad, caja, ampolla..." value={form.unidad} onChange={(e) => set("unidad", e.target.value)} />
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1">Precio de venta *</label>
+          <label className="block text-sm font-medium mb-1">Precio al detal (menudeo) *</label>
           <input required type="number" min="0" step="0.01" className="input-field w-full px-3 py-2" value={form.precio} onChange={(e) => set("precio", e.target.value)} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">Precio al mayor (opcional)</label>
+          <input type="number" min="0" step="0.01" className="input-field w-full px-3 py-2" value={form.precioMayor} onChange={(e) => set("precioMayor", e.target.value)} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">Cantidad mínima para precio al mayor</label>
+          <input type="number" min="1" className="input-field w-full px-3 py-2" value={form.cantidadMinimaMayor} onChange={(e) => set("cantidadMinimaMayor", e.target.value)} />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1">Stock inicial</label>

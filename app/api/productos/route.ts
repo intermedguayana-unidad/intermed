@@ -52,6 +52,8 @@ export async function POST(req: Request) {
         nombre: body.nombre,
         categoria: body.categoria,
         precio: body.precio,
+        precioMayor: body.precioMayor ? Number(body.precioMayor) : null,
+        cantidadMinimaMayor: body.cantidadMinimaMayor ? Number(body.cantidadMinimaMayor) : 12,
         unidad: body.unidad || "unidad",
         stockActual: body.stockActual ? Number(body.stockActual) : 0,
         stockMinimo: body.stockMinimo ? Number(body.stockMinimo) : 5,

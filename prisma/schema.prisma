@@ -364,7 +364,9 @@ model Producto {
   id            String            @id @default(cuid())
   nombre        String
   categoria     CategoriaProducto
-  precio        Decimal           @db.Decimal(10, 2) // precio de venta al paciente (si aplica)
+  precio        Decimal           @db.Decimal(10, 2) // precio de venta al detal / menudeo
+  precioMayor   Decimal?          @db.Decimal(10, 2) // precio de venta al mayor (opcional)
+  cantidadMinimaMayor Int         @default(12)        // a partir de esta cantidad se sugiere el precio al mayor
   unidad        String            @default("unidad")  // ej. "unidad", "caja", "ampolla", "ml"
   stockActual   Int               @default(0)
   stockMinimo   Int               @default(5)          // debajo de esto se muestra alerta

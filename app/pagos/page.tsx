@@ -291,7 +291,7 @@ function NuevaFacturaForm({ onCreado }: { onCreado: () => void }) {
   const [pacienteId, setPacienteId] = useState("");
   const [medicos, setMedicos] = useState<{ id: string; nombre: string; especialidad: string }[]>([]);
   const [medicoId, setMedicoId] = useState("");
-  const [productos, setProductos] = useState<{ id: string; nombre: string; precio: string }[]>([]);
+  const [productos, setProductos] = useState<{ id: string; nombre: string; precio: string; precioMayor: string | null; cantidadMinimaMayor: number }[]>([]);
   const [lineas, setLineas] = useState<Linea[]>([{ descripcion: "", cantidad: 1, precioUnit: 0 }]);
   const [descuento, setDescuento] = useState(0);
   const [iva, setIva] = useState(0);
@@ -324,8 +324,22 @@ function NuevaFacturaForm({ onCreado }: { onCreado: () => void }) {
     return () => clearTimeout(t);
   }, [buscaPaciente]);
 
+  function precioSegunCantidad(prod: { precio: string; precioMayor: string | null; cantidadMinimaMayor: number }, cantidad: number) {
+    if (prod.precioMayor && cantidad >= prod.cantidadMinimaMayor) return parseFloat(prod.precioMayor);
+    return parseFloat(prod.precio);
+  }
+
   function actualizarLinea(i: number, campo: keyof Linea, valor: string | number) {
-    setLineas((ls) => ls.map((l, idx) => idx === i ? { ...l, [campo]: campo === "descripcion" || campo === "productoId" ? valor : Number(valor) } : l));
+    setLineas((ls) => ls.map((l, idx) => {
+      if (idx !== i) return l;
+      const nueva = { ...l, [campo]: campo === "descripcion" || campo === "productoId" ? valor : Number(valor) };
+      // Si cambia la cantidad y hay un producto del catálogo vinculado, recalcula el precio (detal/mayor)
+      if (campo === "cantidad" && nueva.productoId) {
+        const prod = productos.find((p) => p.id === nueva.productoId);
+        if (prod) nueva.precioUnit = precioSegunCantidad(prod, Number(valor));
+      }
+      return nueva;
+    }));
   }
 
   function elegirProducto(i: number, productoId: string) {
@@ -334,7 +348,7 @@ function NuevaFacturaForm({ onCreado }: { onCreado: () => void }) {
       ...l,
       productoId: productoId || undefined,
       descripcion: prod ? prod.nombre : l.descripcion,
-      precioUnit: prod ? parseFloat(prod.precio) : l.precioUnit,
+      precioUnit: prod ? precioSegunCantidad(prod, l.cantidad || 1) : l.precioUnit,
     } : l));
   }
 
@@ -421,7 +435,7 @@ function NuevaFacturaForm({ onCreado }: { onCreado: () => void }) {
             </div>
           ))}
         </div>
-        <p className="text-inkmuted text-xs mt-1">Elige un producto del inventario para que descuente stock automático, o déjalo en "Manual" para un concepto libre.</p>
+        <p className="text-inkmuted text-xs mt-1">Elige un producto del inventario para que descuente stock automático, o déjalo en "Manual" para un concepto libre. El precio al mayor se aplica solo si la cantidad alcanza el mínimo configurado en Inventario.</p>
         <button type="button" onClick={() => setLineas((ls) => [...ls, { descripcion: "", cantidad: 1, precioUnit: 0 }])} className="btn-secondary px-3 py-1 text-xs mt-2">+ Agregar línea</button>
       </div>
 

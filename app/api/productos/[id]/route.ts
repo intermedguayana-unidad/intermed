@@ -20,6 +20,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       if (campo in body) data[campo] = body[campo] || null;
     }
     if ("precio" in body) data.precio = body.precio;
+    if ("precioMayor" in body) data.precioMayor = body.precioMayor ? Number(body.precioMayor) : null;
+    if ("cantidadMinimaMayor" in body) data.cantidadMinimaMayor = Number(body.cantidadMinimaMayor);
     if ("stockMinimo" in body) data.stockMinimo = Number(body.stockMinimo);
     if ("activo" in body) data.activo = !!body.activo;
 
