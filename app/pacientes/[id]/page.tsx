@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import NavBar from "@/components/NavBar";
+import HistoriaMedicaGuiada from "@/components/HistoriaMedicaGuiada";
 import { leerError } from "@/lib/fetchHelpers";
 import CompartirDocumento from "@/components/CompartirDocumento";
 import { PLANTILLAS_POST_TRATAMIENTO, TIPO_TRATAMIENTO_LABEL } from "@/lib/plantillasEstetica";
@@ -162,6 +163,8 @@ export default function ExpedientePage({ params }: { params: { id: string } }) {
           />
         )}
 
+        {(rol === "MEDICO" || rol === "ADMIN") && <HistoriaMedicaGuiada key={paciente.id} pacienteId={paciente.id} />}
+
         {rol !== "ESTETICISTA" && (
         <section className="card p-5 mb-6">
           <h2 className="font-medium mb-3">Información clínica general</h2>
@@ -213,7 +216,7 @@ export default function ExpedientePage({ params }: { params: { id: string } }) {
                 </div>
                 <p className="text-inkmuted text-xs mb-3">Dr(a). {e.medico.usuario.nombre}</p>
                 <dl className="text-sm space-y-1">
-                  <Dato etiqueta="Síntomas" valor={e.sintomas} inline />
+                  <Dato etiqueta="Enfermedad actual" valor={e.sintomas} inline />
                   <Dato etiqueta="Diagnóstico" valor={e.diagnostico} inline />
                   <Dato etiqueta="Tratamiento" valor={e.tratamiento} inline />
                   <Dato etiqueta="Observaciones" valor={e.observaciones} inline />
@@ -969,7 +972,7 @@ function NuevaEntradaForm({ pacienteId, onCreado }: { pacienteId: string; onCrea
         <input required className="input-field w-full px-3 py-2" value={form.motivoConsulta} onChange={(e) => set("motivoConsulta", e.target.value)} />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Síntomas</label>
+        <label className="block text-sm font-medium mb-1">Enfermedad actual</label>
         <textarea className="input-field w-full px-3 py-2" rows={2} value={form.sintomas} onChange={(e) => set("sintomas", e.target.value)} />
       </div>
       <div>
