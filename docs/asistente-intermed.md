@@ -1,0 +1,4 @@
+# Asistente público de Intermed
+El asistente de la portada usa preguntas predefinidas. No almacena mensajes, no pide datos de salud, no llama a modelos ni envía mensajes. El formulario existente de citas permanece separado.
+
+Para la futura fase de WhatsApp, reutilizar los identificadores y respuestas de lib/intermedAssistant.ts como base de un adaptador. Confirmar primero el número institucional y su titular, y separar atención médica de estética. No conectar ni responder automáticamente desde esta rama. Antes de activar la integración, validar el destino y el traspaso a recepción, la aprobación de plantillas cuando aplique, cómo se opta por recibir avisos y qué datos se conservan. Evitar pedir datos clínicos en la conversación, confirmar por separado antes de agendar y derivar preguntas clínicas o urgentes sin dar diagnósticos.

@@ -3,6 +3,9 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import styles from "./LandingPage.module.css";
+import IntermedAssistant from "./IntermedAssistant";
+import { SERVICIOS } from "@/lib/intermedPublicServices";
 
 // ── Testimonios ───────────────────────────────────────────────────────────
 // Reemplaza esto con comentarios reales de pacientes (con su permiso).
@@ -13,21 +16,10 @@ const TESTIMONIOS: { texto: string; autor: string }[] = [
 
 const TELEFONO = "584249307158"; // formato internacional sin "+", para el botón de llamar/WhatsApp
 
-const TERAPIAS_MEDICAS = [
-  { t: "Sueros multinutrientes", d: "Vitaminas y minerales por vía intravenosa para reforzar el estado nutricional." },
-  { t: "Sueros de oligoelementos", d: "Aporte de minerales traza según necesidad evaluada por el médico." },
-  { t: "Megadosis de vitamina C", d: "Concentraciones elevadas de vitamina C, con valoración médica previa obligatoria." },
-  { t: "Terapias neurales", d: "Microinyecciones dirigidas al sistema nervioso autónomo." },
-  { t: "Plasma Rico en Plaquetas (PRP)", d: "Medicina regenerativa a partir de tu propia sangre." },
-  { t: "Terapia de quelación", d: "Tratamiento para metales pesados; otros usos son de carácter investigativo." },
-  { t: "Desintoxicación", d: "Acompañamiento a los procesos naturales de eliminación del cuerpo." },
-  { t: "Cóctel para manejo del dolor", d: "Combinación intravenosa definida por el médico según tu caso." },
-];
-
 const TRATAMIENTOS_ESTETICOS = [
-  { t: "Limpieza facial", d: "Piel más luminosa, libre de impurezas." },
-  { t: "Masaje relajante", d: "Para liberar el estrés acumulado." },
-  { t: "Masaje descontracturante", d: "Alivia tensión y contracturas musculares." },
+  { t: "Limpieza facial", d: "Consulta opciones de cuidado facial según lo que buscas." },
+  { t: "Masaje relajante", d: "Una sesión de cuidado y relajación." },
+  { t: "Masaje descontracturante", d: "Consulta disponibilidad y si este servicio es adecuado para ti." },
   { t: "Tratamientos corporales", d: "Cuidado integral para tu piel y tu cuerpo." },
 ];
 
@@ -44,113 +36,94 @@ export default function LandingPage() {
   const [posts, setPosts] = useState<Post[]>([]);
 
   useEffect(() => {
-    fetch("/api/blog").then((r) => r.ok && r.json()).then((data) => data && setPosts(data));
+    fetch("/api/blog").then((r) => r.ok && r.json()).then((data) => { if (Array.isArray(data)) setPosts(data); }).catch(() => undefined);
   }, []);
 
-  // Busca si existe un artículo del blog cuyo título coincida con la terapia,
-  // para enlazar "Leer más" directo a ese artículo en vez de a la lista general.
-  function buscarArticulo(nombreTerapia: string) {
-    const post = posts.find((p) => p.titulo.toLowerCase().includes(nombreTerapia.toLowerCase().split(" (")[0]));
-    return post ? `/blog/${post.slug}` : "/blog";
-  }
-
+  const [tipo, setTipo] = useState<"medica" | "estetica">("medica");
+  const contactoWhatsApp = process.env.NEXT_PUBLIC_INTERMED_WHATSAPP === "584249307158";
   return (
     <div className="bg-bg">
-      {/* Nav */}
-      <header className="border-b border-border bg-surface sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Image src="/logo.png" alt="Intermed Guayana" width={160} height={45} className="h-9 sm:h-10 w-auto" priority />
-          <nav className="flex items-center gap-3 sm:gap-5 text-sm">
-            <a href="#terapias" className="hidden sm:inline hover:text-primary">Terapias</a>
-            <Link href="/blog" className="hidden sm:inline hover:text-primary">Blog</Link>
-            <a href={`tel:+${TELEFONO}`} className="hidden sm:inline hover:text-primary">0424-9307158</a>
-            <a href="#solicitar-cita" className="btn-primary px-4 py-1.5 text-sm">Agendar</a>
+      <main className={styles.publicPage}>
+      <header className={styles.header}>
+        <div className={styles.navShell}>
+          <Link href="/" className={styles.identity}><Image src="/logo.png" alt="Intermed Guayana, inicio" width={100} height={66} priority /><span>Intermed Guayana</span></Link>
+          <nav aria-label="Navegación principal" className={styles.navLinks}>
+            <a href="#terapias">Consultas</a><a href="#estetica">Estética</a><a href="#mas-servicios">Más servicios</a><a href="#asistente">Asistente</a><Link href="/login">Portal</Link>
           </nav>
         </div>
       </header>
 
-      {/* Hero — enfoque profesional, sin mención de precio */}
-      <section className="max-w-4xl mx-auto px-4 pt-14 pb-10 sm:pt-20 sm:pb-14 text-center">
-        <p className="text-xs font-medium tracking-wide uppercase mb-3" style={{ color: "var(--accent)" }}>
-          Medicina alternativa e integrativa · Puerto Ordaz
-        </p>
-        <h1 className="font-display text-3xl sm:text-5xl leading-tight mb-5" style={{ color: "var(--primary)" }}>
-          Medicina complementaria, con el rigor de una clínica tradicional
-        </h1>
-        <p className="text-inkmuted text-base sm:text-lg max-w-xl mx-auto mb-8">
-          Evaluación médica previa, historial clínico digital y seguimiento personalizado en cada
-          terapia — para que cada tratamiento responda a tu caso, no a una fórmula genérica.
-        </p>
-        <div className="flex flex-wrap justify-center gap-3">
-          <a href="#solicitar-cita" className="btn-primary px-7 py-3 text-sm font-medium">Agenda tu evaluación</a>
-          <a href={`tel:+${TELEFONO}`} className="btn-secondary px-7 py-3 text-sm font-medium">📞 Llamar ahora</a>
+      <section className={styles.hero}>
+        <div className={styles.heroGrid}>
+          <div>
+            <p className={styles.kicker}>Intermed Guayana · Puerto Ordaz</p>
+            <h1>Cuidamos tu salud y tu bienestar.</h1>
+            <p>Consulta médica para dolor y bienestar, y un espacio separado de estética facial y corporal en Villa Antillana.</p>
+            <div className={styles.actions}>
+              {contactoWhatsApp
+                ? <a href={`https://wa.me/${TELEFONO}?text=Hola%2C%20quisiera%20consultar%20disponibilidad%20para%20una%20cita.`} className={styles.primary} target="_blank" rel="noopener noreferrer">Agendar por WhatsApp</a>
+                : <a href="#solicitar-cita" onClick={() => setTipo("medica")} className={styles.primary}>Pedir cita médica</a>}
+              <a href="#estetica" className={styles.secondary}>Ver estética</a>
+            </div>
+          </div>
+          <div className={styles.art} aria-hidden="true">
+            <svg viewBox="0 0 640 500" preserveAspectRatio="xMidYMid slice">
+              <rect width="640" height="500" fill="#2f4771" />
+              <circle cx="430" cy="158" r="118" fill="#e4edff" />
+              <path d="M-20 435C108 328 189 326 307 376S542 479 664 344V530H-20Z" fill="#25385a" />
+              <path d="M-20 359C113 283 230 278 356 349S550 413 660 289" fill="none" stroke="#d4e4ff" strokeWidth="2" />
+              <path d="M270 471c-88-82-87-134-76-200 62 32 92 101 76 200Zm17-22c18-85 67-122 126-139-11 60-52 119-126 139Z" fill="#8ca8d2" />
+              <path d="M279 479c-11-79-11-137 32-204 31 66 8 153-32 204Z" fill="#f3f7ff" />
+            </svg>
+          </div>
         </div>
       </section>
+      <div className={styles.location}>Villa Antillana, vía Brasil · Lunes a sábado · 8:00 a. m.–12:00 p. m. · Previa cita</div>
 
-      {/* Beneficios */}
-      <section className="max-w-5xl mx-auto px-4 py-10">
-        <div className="grid sm:grid-cols-3 gap-5">
-          {[
-            { t: "Evaluación médica previa", d: "Ninguna terapia se aplica sin que el médico determine antes si es apta para ti, y en qué dosis." },
-            { t: "Historial clínico digital", d: "Expediente, recetas e informes documentados como en cualquier clínica seria — nada de memoria ni papeles sueltos." },
-            { t: "Comunicación directa", d: "Recetas, órdenes de examen e informes, enviados directo a tu WhatsApp o correo." },
-          ].map((s) => (
-            <div key={s.t} className="card p-6">
-              <h3 className="font-display text-lg mb-2" style={{ color: "var(--primary)" }}>{s.t}</h3>
-              <p className="text-inkmuted text-sm">{s.d}</p>
-            </div>
+      <section id="terapias" className={styles.section}>
+        <p className={styles.label}>Atención médica</p><h2>Empieza por una valoración</h2>
+        <p>El equipo revisa tu caso antes de recomendar un tratamiento.</p>
+        <div className={styles.tiles}>
+          {SERVICIOS.map((servicio) => (
+            <article key={servicio.slug} className={styles.card}>
+              <h3>{servicio.titulo}</h3><p>{servicio.resumen}</p>
+              <Link href={`/servicios/${servicio.slug}`}>Conocer la consulta</Link>
+            </article>
           ))}
         </div>
       </section>
-
-      {/* Terapias médicas */}
-      <section id="terapias" className="max-w-5xl mx-auto px-4 py-12">
-        <h2 className="font-display text-2xl text-center mb-2" style={{ color: "var(--primary)" }}>
-          Nuestras terapias médicas
-        </h2>
-        <p className="text-inkmuted text-sm text-center mb-8 max-w-2xl mx-auto">
-          Terapias intravenosas y de medicina complementaria, aplicadas siempre bajo evaluación
-          médica individual.
-        </p>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          {TERAPIAS_MEDICAS.map((s) => (
-            <div key={s.t} className="card p-5">
-              <h3 className="font-medium text-sm mb-1.5" style={{ color: "var(--primary)" }}>{s.t}</h3>
-              <p className="text-inkmuted text-xs mb-3">{s.d}</p>
-              <Link href={buscarArticulo(s.t)} className="text-xs font-medium" style={{ color: "var(--accent)" }}>
-                Leer más →
-              </Link>
-            </div>
-          ))}
-        </div>
-        <div className="card p-4 text-center" style={{ background: "rgba(11,40,68,.03)" }}>
-          <p className="text-inkmuted text-xs max-w-2xl mx-auto">
-            Previo a la aplicación de cualquier suero o terapia, el paciente debe ser evaluado por el
-            médico tratante, quien determinará si puede recibir el tratamiento, la dosis y el tipo de
-            terapia más adecuados para su caso.
-          </p>
+      <section id="mas-servicios" className={styles.more}>
+        <div className={styles.section}>
+          <p className={styles.label}>Más sobre Intermed</p>
+          <h2>Otros servicios y recursos</h2>
+          <p>Reunimos aquí la información de la web anterior. El equipo confirma cuáles servicios están disponibles y si corresponde una valoración.</p>
+          <div className={styles.resources}>
+            <article className={styles.card}>
+              <h3>Otras consultas y terapias</h3>
+              <p>Consulta con recepción sobre sueros multinutrientes, oligoelementos, vitamina C, plasma rico en plaquetas y otras terapias que se revisan de forma individual.</p>
+              <a href="#solicitar-cita" onClick={() => setTipo("medica")}>Consultar disponibilidad</a>
+            </article>
+            <article className={styles.card}>
+              <h3>Blog de salud</h3>
+              <p>Un espacio para guías sobre la primera visita y los servicios que ofrece Intermed.</p>
+              <Link href="/blog">Ir al blog</Link>
+            </article>
+            <article className={styles.card}>
+              <h3>¿Ya eres paciente?</h3>
+              <p>El acceso a tu información se mantiene en el portal de pacientes, separado de esta página pública.</p>
+              <Link href="/login">Abrir el portal de pacientes</Link>
+            </article>
+          </div>
         </div>
       </section>
-
-      {/* Tratamientos estéticos */}
-      <section className="max-w-5xl mx-auto px-4 py-10">
-        <h2 className="font-display text-2xl text-center mb-2" style={{ color: "var(--primary)" }}>
-          También cuidamos tu piel y tu bienestar
-        </h2>
-        <p className="text-inkmuted text-sm text-center mb-8 max-w-xl mx-auto">
-          Tratamientos de belleza y masajes terapéuticos, con ficha de seguimiento y recomendaciones
-          personalizadas después de cada sesión.
-        </p>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {TRATAMIENTOS_ESTETICOS.map((s) => (
-            <div key={s.t} className="card p-5 text-center">
-              <h3 className="font-medium text-sm mb-1" style={{ color: "var(--primary)" }}>{s.t}</h3>
-              <p className="text-inkmuted text-xs">{s.d}</p>
-            </div>
-          ))}
-        </div>
-        <div className="text-center mt-6">
-          <a href="#solicitar-cita" className="btn-secondary px-6 py-2.5 text-sm font-medium">Consulta disponibilidad</a>
+      <section id="estetica" className={styles.aesthetic}>
+        <div className={styles.section}>
+          <p className={styles.label}>Cuidado personal</p><h2>Estética facial y corporal</h2>
+          <p>Elige tu consulta de estética por separado de la consulta médica.</p>
+          <div className={styles.tiles}>
+            {TRATAMIENTOS_ESTETICOS.map((s) => <article key={s.t} className={styles.card}><h3>{s.t}</h3><p>{s.d}</p></article>)}
+          </div>
+          <a href="#solicitar-cita" className={styles.primary} onClick={() => setTipo("estetica")}>Solicitar cita de estética</a>
         </div>
       </section>
 
@@ -195,39 +168,28 @@ export default function LandingPage() {
         </section>
       )}
 
-      {/* CTA final antes del formulario */}
-      <section className="px-4">
-        <div className="max-w-5xl mx-auto rounded-2xl px-6 py-10 text-center" style={{ background: "var(--primary)" }}>
-          <h2 className="font-display text-2xl sm:text-3xl text-white mb-3">¿Listo para tu evaluación?</h2>
-          <p className="text-white/80 text-sm mb-6 max-w-md mx-auto">
-            Agenda tu cita y el médico define contigo el plan de tratamiento más adecuado para tu caso.
-          </p>
-          <a href="#solicitar-cita" className="inline-block px-7 py-3 rounded-lg text-sm font-medium" style={{ background: "var(--accent)", color: "white" }}>
-            Solicitar mi cita
-          </a>
-        </div>
-      </section>
+      <IntermedAssistant elegirCita={setTipo} />
 
-      {/* Formulario de solicitud de cita */}
-      <section id="solicitar-cita" className="max-w-lg mx-auto px-4 py-16">
-        <div className="card p-6">
-          <h2 className="font-display text-2xl mb-1" style={{ color: "var(--primary)" }}>Solicita tu cita</h2>
-          <p className="text-inkmuted text-sm mb-5">Déjanos tus datos y te contactaremos por WhatsApp para coordinar el horario.</p>
-          <FormularioSolicitud />
+      <section id="solicitar-cita" className={styles.appointment}>
+        <div className={styles.appointmentCopy}>
+          <p className={styles.kicker}>Con cita previa</p><h2>Solicita tu cita</h2>
+          <p>Elige consulta médica o estética. Recepción te contactará para confirmar el horario.</p>
+          <p>Vía Brasil 01-20, Villa Antillana, Puerto Ordaz.<br />Lunes a sábado · 8:00 a. m.–12:00 p. m.</p>
         </div>
+        <div className={styles.appointmentForm}><FormularioSolicitud tipo={tipo} setTipo={setTipo} /></div>
       </section>
-
+      </main>
       {/* Footer */}
-      <footer className="border-t border-border bg-surface">
+      <footer className={styles.footer}>
         <div className="max-w-5xl mx-auto px-4 py-8 flex flex-wrap items-center justify-between gap-4 text-sm text-inkmuted">
           <div>
-            <p className="font-medium text-ink">Intermed Guayana</p>
+            <p className="font-medium">Intermed Guayana</p>
             <p>Vía Brasil 01-20, Urb. Villa Antillana — Puerto Ordaz</p>
             <a href={`tel:+${TELEFONO}`} className="hover:text-primary">0424-9307158</a>
           </div>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <a href="https://instagram.com/intermedguayana" target="_blank" rel="noopener noreferrer" className="hover:text-primary">Instagram</a>
-            <Link href="/blog" className="hover:text-primary">Blog</Link>
+            {posts.length > 0 && <Link href="/blog" className="hover:text-primary">Blog</Link>}
             <Link href="/login" className="hover:text-primary">Portal de pacientes</Link>
           </div>
         </div>
@@ -236,8 +198,8 @@ export default function LandingPage() {
   );
 }
 
-function FormularioSolicitud() {
-  const [form, setForm] = useState({ nombre: "", telefono: "", email: "", motivo: "", fechaPreferida: "" });
+function FormularioSolicitud({ tipo, setTipo }: { tipo: "medica" | "estetica"; setTipo: (tipo: "medica" | "estetica") => void }) {
+  const [form, setForm] = useState({ nombre: "", telefono: "", fechaPreferida: "" });
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -251,15 +213,15 @@ function FormularioSolicitud() {
     setEnviando(true);
     setError("");
 
-    const origen = new URLSearchParams(window.location.search).get("origen") || "web";
+    const candidato = new URLSearchParams(window.location.search).get("origen") ?? "";
+    const origen = /^(web|google|instagram|facebook|whatsapp)$/i.test(candidato) ? candidato.toLowerCase() : "web";
 
+    try {
     const res = await fetch("/api/solicitudes-cita", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, origen }),
+      body: JSON.stringify({ ...form, origen, motivo: tipo === "estetica" ? "Estética facial y corporal" : "Consulta médica" }),
     });
-
-    setEnviando(false);
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -267,20 +229,12 @@ function FormularioSolicitud() {
       return;
     }
 
-    // Abre WhatsApp directo con la clínica, con los datos ya redactados
-    const mensaje = [
-      `Hola, quiero agendar una cita en Intermed Guayana:`,
-      ``,
-      `Nombre: ${form.nombre}`,
-      `Teléfono: ${form.telefono}`,
-      form.email ? `Correo: ${form.email}` : "",
-      form.fechaPreferida ? `Fecha de preferencia: ${form.fechaPreferida}` : "",
-      form.motivo ? `Motivo: ${form.motivo}` : "",
-    ].filter(Boolean).join("\n");
-
-    window.open(`https://wa.me/${TELEFONO}?text=${encodeURIComponent(mensaje)}`, "_blank");
-
     setEnviado(true);
+    } catch {
+      setError("No pudimos enviar tu solicitud. Intenta de nuevo.");
+    } finally {
+      setEnviando(false);
+    }
   }
 
   if (enviado) {
@@ -288,8 +242,7 @@ function FormularioSolicitud() {
       <div className="text-center py-6">
         <p className="font-display text-lg mb-2" style={{ color: "var(--success)" }}>¡Listo!</p>
         <p className="text-inkmuted text-sm">
-          Recibimos tu solicitud y te abrimos WhatsApp para confirmar directo con nosotros — si no
-          se abrió, escríbenos al 0424-9307158.
+          Recibimos tu solicitud. Recepción te contactará para confirmar la disponibilidad.
         </p>
       </div>
     );
@@ -298,26 +251,25 @@ function FormularioSolicitud() {
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       <div>
-        <label className="block text-sm font-medium mb-1">Nombre completo *</label>
-        <input required className="input-field w-full px-3 py-2" value={form.nombre} onChange={(e) => set("nombre", e.target.value)} />
+        <label htmlFor="cita-nombre" className="block text-sm font-medium mb-1">Nombre completo *</label>
+        <input required id="cita-nombre" autoComplete="name" maxLength={100} className="input-field w-full px-3 py-2" value={form.nombre} onChange={(e) => set("nombre", e.target.value)} />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Teléfono (con WhatsApp) *</label>
-        <input required className="input-field w-full px-3 py-2" placeholder="04XX-XXXXXXX" value={form.telefono} onChange={(e) => set("telefono", e.target.value)} />
+        <label htmlFor="cita-telefono" className="block text-sm font-medium mb-1">Teléfono (con WhatsApp) *</label>
+        <input required id="cita-telefono" type="tel" autoComplete="tel" maxLength={25} className="input-field w-full px-3 py-2" placeholder="04XX-XXXXXXX" value={form.telefono} onChange={(e) => set("telefono", e.target.value)} />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Correo</label>
-        <input type="email" className="input-field w-full px-3 py-2" value={form.email} onChange={(e) => set("email", e.target.value)} />
+        <label htmlFor="cita-fecha" className="block text-sm font-medium mb-1">¿Fecha de preferencia?</label>
+        <input id="cita-fecha" type="date" className="input-field w-full px-3 py-2" value={form.fechaPreferida} onChange={(e) => set("fechaPreferida", e.target.value)} />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">¿Fecha de preferencia?</label>
-        <input type="date" className="input-field w-full px-3 py-2" value={form.fechaPreferida} onChange={(e) => set("fechaPreferida", e.target.value)} />
+        <label htmlFor="tipo-cita" className="block text-sm font-medium mb-1">Tipo de cita</label>
+        <select id="tipo-cita" className="input-field w-full px-3 py-2" value={tipo} onChange={(e) => setTipo(e.target.value === "estetica" ? "estetica" : "medica")}>
+          <option value="medica">Consulta médica</option><option value="estetica">Estética facial y corporal</option>
+        </select>
+        <p className="text-sm text-inkmuted mt-2">No incluyas síntomas, estudios ni documentos. Este formulario no confirma la cita.</p>
       </div>
-      <div>
-        <label className="block text-sm font-medium mb-1">¿En qué podemos ayudarte?</label>
-        <textarea rows={3} className="input-field w-full px-3 py-2" value={form.motivo} onChange={(e) => set("motivo", e.target.value)} />
-      </div>
-      {error && <p className="text-error text-sm">{error}</p>}
+      {error && <p role="alert" className="text-error text-sm">{error}</p>}
       <button type="submit" disabled={enviando} className="btn-primary w-full py-2.5 font-medium">
         {enviando ? "Enviando..." : "Enviar solicitud"}
       </button>
