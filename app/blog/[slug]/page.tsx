@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
+import styles from "@/components/LandingPage.module.css";
 import Image from "next/image";
 
 type ImagenRef = { url: string; descripcion?: string };
@@ -49,7 +50,7 @@ export default function BlogPostPage({ params }: { params: { slug: string } }) {
   if (!post) return <div className="max-w-2xl mx-auto px-4 py-10"><p className="text-inkmuted text-sm">Cargando...</p></div>;
 
   return (
-    <div className="bg-bg min-h-screen">
+    <div className={styles.publicSubpage}>
       <header className="border-b border-border bg-surface">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link href="/blog" className="flex items-center gap-2">

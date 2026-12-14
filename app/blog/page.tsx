@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
+import styles from "@/components/LandingPage.module.css";
 import Image from "next/image";
 
 type Post = {
@@ -21,11 +22,11 @@ export default function BlogListPage() {
   const [posts, setPosts] = useState<Post[]>([]);
 
   useEffect(() => {
-    fetch("/api/blog").then((r) => r.json()).then(setPosts);
+    fetch("/api/blog").then((r) => r.ok ? r.json() : []).then((data) => { if (Array.isArray(data)) setPosts(data); }).catch(() => undefined);
   }, []);
 
   return (
-    <div className="bg-bg min-h-screen">
+    <div className={styles.publicSubpage}>
       <header className="border-b border-border bg-surface">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
@@ -42,8 +43,7 @@ export default function BlogListPage() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-10">
-        <h1 className="font-display text-3xl mb-2" style={{ color: "var(--primary)" }}>Blog de salud</h1>
-        <p className="text-inkmuted mb-8">Artículos escritos por nuestro equipo médico.</p>
+        <div className={styles.subHero}><h1 className="text-3xl mb-2">Blog de salud</h1><p>Artículos y recursos de Intermed Guayana.</p></div>
 
         {posts.length === 0 ? (
           <p className="text-inkmuted text-sm">Todavía no hay artículos publicados.</p>

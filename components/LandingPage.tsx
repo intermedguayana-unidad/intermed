@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./LandingPage.module.css";
+import IntermedAssistant from "./IntermedAssistant";
 import { SERVICIOS } from "@/lib/intermedPublicServices";
 
 // ── Testimonios ───────────────────────────────────────────────────────────
@@ -43,16 +44,11 @@ export default function LandingPage() {
   return (
     <div className="bg-bg">
       <main className={styles.publicPage}>
-      {/* Nav */}
-      <header className="border-b border-border bg-surface sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Image src="/logo.png" alt="Intermed Guayana" width={160} height={45} className="h-9 sm:h-10 w-auto" priority />
-          <nav className="flex items-center gap-3 sm:gap-5 text-sm">
-            <a href="#terapias" className="hidden sm:inline hover:text-primary">Terapias</a>
-            <a href="#estetica" className="hover:text-primary">Estética</a>
-            {posts.length > 0 && <Link href="/blog" className="hidden sm:inline hover:text-primary">Blog</Link>}
-            <a href={`tel:+${TELEFONO}`} className="hidden sm:inline hover:text-primary">0424-9307158</a>
-            <a href="#solicitar-cita" className="btn-primary px-4 py-1.5 text-sm">Agendar</a>
+      <header className={styles.header}>
+        <div className={styles.navShell}>
+          <Link href="/" className={styles.identity}><Image src="/logo.png" alt="Intermed Guayana, inicio" width={100} height={66} priority /><span>Intermed Guayana</span></Link>
+          <nav aria-label="Navegación principal" className={styles.navLinks}>
+            <a href="#terapias">Consultas</a><a href="#estetica">Estética</a><a href="#mas-servicios">Más servicios</a><a href="#asistente">Asistente</a><Link href="/login">Portal</Link>
           </nav>
         </div>
       </header>
@@ -84,22 +80,6 @@ export default function LandingPage() {
       </section>
       <div className={styles.location}>Villa Antillana, vía Brasil · Lunes a sábado · 8:00 a. m.–12:00 p. m. · Previa cita</div>
 
-      {/* Beneficios */}
-      <section className="max-w-5xl mx-auto px-4 py-10">
-        <div className="grid sm:grid-cols-3 gap-5">
-          {[
-            { t: "Evaluación médica previa", d: "Ninguna terapia se aplica sin que el médico determine antes si es apta para ti, y en qué dosis." },
-            { t: "Historial clínico digital", d: "Tu expediente, recetas e informes se gestionan por separado en el portal de pacientes." },
-            { t: "Comunicación directa", d: "Recepción te orienta para reservar y te confirma la disponibilidad." },
-          ].map((s) => (
-            <div key={s.t} className="card p-6">
-              <h3 className="font-display text-lg mb-2" style={{ color: "var(--primary)" }}>{s.t}</h3>
-              <p className="text-inkmuted text-sm">{s.d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <section id="terapias" className={styles.section}>
         <p className={styles.label}>Atención médica</p><h2>Empieza por una valoración</h2>
         <p>El equipo revisa tu caso antes de recomendar un tratamiento.</p>
@@ -110,6 +90,30 @@ export default function LandingPage() {
               <Link href={`/servicios/${servicio.slug}`}>Conocer la consulta</Link>
             </article>
           ))}
+        </div>
+      </section>
+      <section id="mas-servicios" className={styles.more}>
+        <div className={styles.section}>
+          <p className={styles.label}>Más sobre Intermed</p>
+          <h2>Otros servicios y recursos</h2>
+          <p>Reunimos aquí la información de la web anterior. El equipo confirma cuáles servicios están disponibles y si corresponde una valoración.</p>
+          <div className={styles.resources}>
+            <article className={styles.card}>
+              <h3>Otras consultas y terapias</h3>
+              <p>Consulta con recepción sobre sueros multinutrientes, oligoelementos, vitamina C, plasma rico en plaquetas y otras terapias que se revisan de forma individual.</p>
+              <a href="#solicitar-cita" onClick={() => setTipo("medica")}>Consultar disponibilidad</a>
+            </article>
+            <article className={styles.card}>
+              <h3>Blog de salud</h3>
+              <p>Un espacio para guías sobre la primera visita y los servicios que ofrece Intermed.</p>
+              <Link href="/blog">Ir al blog</Link>
+            </article>
+            <article className={styles.card}>
+              <h3>¿Ya eres paciente?</h3>
+              <p>El acceso a tu información se mantiene en el portal de pacientes, separado de esta página pública.</p>
+              <Link href="/login">Abrir el portal de pacientes</Link>
+            </article>
+          </div>
         </div>
       </section>
       <section id="estetica" className={styles.aesthetic}>
@@ -164,38 +168,26 @@ export default function LandingPage() {
         </section>
       )}
 
-      {/* CTA final antes del formulario */}
-      <section className="px-4">
-        <div className="max-w-5xl mx-auto rounded-2xl px-6 py-10 text-center" style={{ background: "var(--primary)" }}>
-          <h2 className="font-display text-2xl sm:text-3xl text-white mb-3">¿Listo para tu evaluación?</h2>
-          <p className="text-white/80 text-sm mb-6 max-w-md mx-auto">
-            Agenda tu cita y el médico define contigo el plan de tratamiento más adecuado para tu caso.
-          </p>
-          <a href="#solicitar-cita" className="inline-block px-7 py-3 rounded-lg text-sm font-medium" style={{ background: "var(--accent)", color: "white" }}>
-            Solicitar mi cita
-          </a>
-        </div>
-      </section>
+      <IntermedAssistant elegirCita={setTipo} />
 
-      {/* Formulario de solicitud de cita */}
-      <section id="solicitar-cita" className="max-w-lg mx-auto px-4 py-16">
-        <div className="card p-6">
-          <h2 className="font-display text-2xl mb-1" style={{ color: "var(--primary)" }}>Solicita tu cita</h2>
-          <p className="text-inkmuted text-sm mb-5">Déjanos tus datos y te contactaremos por WhatsApp para coordinar el horario.</p>
-          <FormularioSolicitud tipo={tipo} setTipo={setTipo} />
+      <section id="solicitar-cita" className={styles.appointment}>
+        <div className={styles.appointmentCopy}>
+          <p className={styles.kicker}>Con cita previa</p><h2>Solicita tu cita</h2>
+          <p>Elige consulta médica o estética. Recepción te contactará para confirmar el horario.</p>
+          <p>Vía Brasil 01-20, Villa Antillana, Puerto Ordaz.<br />Lunes a sábado · 8:00 a. m.–12:00 p. m.</p>
         </div>
+        <div className={styles.appointmentForm}><FormularioSolicitud tipo={tipo} setTipo={setTipo} /></div>
       </section>
-
       </main>
       {/* Footer */}
-      <footer className="border-t border-border bg-surface">
+      <footer className={styles.footer}>
         <div className="max-w-5xl mx-auto px-4 py-8 flex flex-wrap items-center justify-between gap-4 text-sm text-inkmuted">
           <div>
-            <p className="font-medium text-ink">Intermed Guayana</p>
+            <p className="font-medium">Intermed Guayana</p>
             <p>Vía Brasil 01-20, Urb. Villa Antillana — Puerto Ordaz</p>
             <a href={`tel:+${TELEFONO}`} className="hover:text-primary">0424-9307158</a>
           </div>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <a href="https://instagram.com/intermedguayana" target="_blank" rel="noopener noreferrer" className="hover:text-primary">Instagram</a>
             {posts.length > 0 && <Link href="/blog" className="hover:text-primary">Blog</Link>}
             <Link href="/login" className="hover:text-primary">Portal de pacientes</Link>
@@ -277,7 +269,7 @@ function FormularioSolicitud({ tipo, setTipo }: { tipo: "medica" | "estetica"; s
         </select>
         <p className="text-sm text-inkmuted mt-2">No incluyas síntomas, estudios ni documentos. Este formulario no confirma la cita.</p>
       </div>
-      {error && <p className="text-error text-sm">{error}</p>}
+      {error && <p role="alert" className="text-error text-sm">{error}</p>}
       <button type="submit" disabled={enviando} className="btn-primary w-full py-2.5 font-medium">
         {enviando ? "Enviando..." : "Enviar solicitud"}
       </button>
