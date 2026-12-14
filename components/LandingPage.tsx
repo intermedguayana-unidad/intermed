@@ -72,12 +72,12 @@ export default function LandingPage() {
           </div>
           <div className={styles.art} aria-hidden="true">
             <svg viewBox="0 0 640 500" preserveAspectRatio="xMidYMid slice">
-              <rect width="640" height="500" fill="#9bbfaf" />
-              <circle cx="430" cy="158" r="118" fill="#edf0de" />
-              <path d="M-20 435C108 328 189 326 307 376S542 479 664 344V530H-20Z" fill="#456f61" />
-              <path d="M-20 359C113 283 230 278 356 349S550 413 660 289" fill="none" stroke="#f0f3e7" strokeWidth="2" />
-              <path d="M270 471c-88-82-87-134-76-200 62 32 92 101 76 200Zm17-22c18-85 67-122 126-139-11 60-52 119-126 139Z" fill="#cfdfcd" />
-              <path d="M279 479c-11-79-11-137 32-204 31 66 8 153-32 204Z" fill="#f3f4e3" />
+              <rect width="640" height="500" fill="#2f4771" />
+              <circle cx="430" cy="158" r="118" fill="#e4edff" />
+              <path d="M-20 435C108 328 189 326 307 376S542 479 664 344V530H-20Z" fill="#25385a" />
+              <path d="M-20 359C113 283 230 278 356 349S550 413 660 289" fill="none" stroke="#d4e4ff" strokeWidth="2" />
+              <path d="M270 471c-88-82-87-134-76-200 62 32 92 101 76 200Zm17-22c18-85 67-122 126-139-11 60-52 119-126 139Z" fill="#8ca8d2" />
+              <path d="M279 479c-11-79-11-137 32-204 31 66 8 153-32 204Z" fill="#f3f7ff" />
             </svg>
           </div>
         </div>
