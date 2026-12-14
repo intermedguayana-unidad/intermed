@@ -107,6 +107,8 @@ model Paciente {
   ordenesExamen   OrdenExamen[]
   informes        Informe[]
   historiasEsteticas HistoriaEstetica[]
+  historiaMedicaGuiada HistoriaMedicaGuiada?
+  estudiosMedicosPrivados EstudioMedicoPrivado[]
   citas           Cita[]
   pagos           Pago[]
 }
@@ -406,3 +408,24 @@ model MovimientoStock {
 
 
 
+
+model HistoriaMedicaGuiada {
+  pacienteId    String   @id
+  paciente      Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  datos         Json
+  actualizadoPor String
+  actualizadoEn DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model EstudioMedicoPrivado {
+  id          String   @id
+  pacienteId  String
+  paciente    Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  nombre      String
+  tipo        String
+  tamano      Int
+  contenido   Bytes
+  cargadoPor  String
+  creadoEn    DateTime @default(now()) @db.Timestamptz(6)
+  @@index([pacienteId, creadoEn])
+}
